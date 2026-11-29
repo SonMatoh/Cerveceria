@@ -9,6 +9,7 @@ import ProductoService from '../services/ProductoService.js';
 import OrdenService from '../services/OrdenService.js';
 import CategoriaService from '../services/CategoriaService.js';
 import AuthService from '../services/AuthService.js';
+import { Link } from 'react-router-dom';
 
 export function Admin() {
   const [productos, setProductos] = useState([]);
@@ -226,7 +227,12 @@ export function Admin() {
 
   return (
     <div className="container py-5">
-      <h1 className="h3 mb-4">Panel de Administración</h1>
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h1 className="h3 mb-0">Panel de Administración</h1>
+        <Link to="/admin/vetados" className="btn btn-outline-danger btn-sm">
+          🚫 Clientes Vetados
+        </Link>
+      </div>
 
       <div className="row g-3 mb-4 text-center">
         <div className="col-md-4">

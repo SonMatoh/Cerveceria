@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
+import Vetados from './pages/Vetados.jsx';
 
 import PageTemplate from './components/templates/PageTemplate.jsx';
 import AdminLock from './components/templates/AdminLock.jsx';
@@ -58,6 +59,14 @@ function App() {
           element={
             <AdminLock>
               <Admin />
+            </AdminLock>
+          }
+        />
+        <Route
+          path="/admin/vetados"
+          element={
+            <AdminLock>
+              <Vetados />
             </AdminLock>
           }
         />
