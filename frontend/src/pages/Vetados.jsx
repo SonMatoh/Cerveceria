@@ -1,29 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-
-const STORAGE_KEY = 'vetadosTaberna';
+import VetadoService from '../services/VetadoService.js';
 
 export function Vetados() {
   const [vetados, setVetados] = useState([]);
   const [nombre, setNombre] = useState('');
   const [motivo, setMotivo] = useState('');
   const [fotoUrl, setFotoUrl] = useState('');
+  const [claveArchivo, setClaveArchivo] = useState(0);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    try {
-      const guardados = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (Array.isArray(guardados)) {
-        setVetados(guardados);
-      }
-    } catch {
-      setVetados([]);
-    }
+    cargarVetados();
   }, []);
 
-  const guardarLista = (nuevaLista) => {
-    setVetados(nuevaLista);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevaLista));
+  const cargarVetados = async () => {
+    setCargando(true);
+    setError('');
+    try {
+      const data = await VetadoService.listar();
+      setVetados(data);
+    } catch (err) {
+      setError(
+        err.response?.data?.error || 'No se pudo cargar la lista de vetados.'
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   const manejarArchivo = (e) => {
@@ -43,7 +48,7 @@ export function Vetados() {
     reader.readAsDataURL(archivo);
   };
 
-  const agregarVetado = (e) => {
+  const agregarVetado = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -52,23 +57,33 @@ export function Vetados() {
       return;
     }
 
-    const nuevo = {
-      id: Date.now(),
-      nombre: nombre.trim(),
-      motivo: motivo.trim(),
-      foto: fotoUrl.trim() || 'https://placehold.co/400x300?text=Sin+Foto',
-      fecha: new Date().toLocaleDateString('es-CL'),
-    };
-
-    guardarLista([nuevo, ...vetados]);
-    setNombre('');
-    setMotivo('');
-    setFotoUrl('');
+    setGuardando(true);
+    try {
+      await VetadoService.crear({
+        nombre: nombre.trim(),
+        motivo: motivo.trim(),
+        foto: fotoUrl.trim(),
+      });
+      setNombre('');
+      setMotivo('');
+      setFotoUrl('');
+      setClaveArchivo((prev) => prev + 1);
+      await cargarVetados();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Error al registrar el veto.');
+    } finally {
+      setGuardando(false);
+    }
   };
 
-  const eliminarVetado = (id) => {
-    const actualizada = vetados.filter((v) => v.id !== id);
-    guardarLista(actualizada);
+  const eliminarVetado = async (id) => {
+    setError('');
+    try {
+      await VetadoService.eliminar(id);
+      await cargarVetados();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Error al levantar el veto.');
+    }
   };
 
   return (
@@ -77,7 +92,7 @@ export function Vetados() {
         <div>
           <h1 className="h3 mb-1">🚫 Registro de Clientes Vetados</h1>
           <p className="text-secondary small mb-0">
-            Acceso exclusivo de Administración — Derecho de admisión del local
+            Acceso exclusivo de Administración — Guardado en base de datos
           </p>
         </div>
         <Link to="/admin" className="btn btn-outline-secondary btn-sm">
@@ -117,6 +132,7 @@ export function Vetados() {
             <div className="mb-3">
               <label className="form-label">O subir foto desde el equipo</label>
               <input
+                key={claveArchivo}
                 type="file"
                 accept="image/*"
                 className="form-control"
@@ -146,14 +162,22 @@ export function Vetados() {
               ></textarea>
             </div>
 
-            <button type="submit" className="btn btn-danger w-100">
-              Registrar veto
+            <button
+              type="submit"
+              className="btn btn-danger w-100"
+              disabled={guardando}
+            >
+              {guardando ? 'Guardando...' : 'Registrar veto'}
             </button>
           </form>
         </div>
 
         <div className="col-lg-8">
-          {vetados.length === 0 ? (
+          {cargando ? (
+            <div className="card border-0 shadow-sm p-5 text-center text-secondary">
+              Cargando registros...
+            </div>
+          ) : vetados.length === 0 ? (
             <div className="card border-0 shadow-sm p-5 text-center text-secondary">
               No hay clientes vetados registrados por el momento.
             </div>
@@ -174,7 +198,9 @@ export function Vetados() {
                         <span className="badge text-bg-danger">Vetado</span>
                       </div>
                       <p className="small text-secondary mb-2">{v.motivo}</p>
-                      <div className="small text-muted">Registrado: {v.fecha}</div>
+                      <div className="small text-muted">
+                        Registrado: {v.fecha}
+                      </div>
                     </div>
                     <div className="card-footer bg-white border-0 pt-0">
                       <button
