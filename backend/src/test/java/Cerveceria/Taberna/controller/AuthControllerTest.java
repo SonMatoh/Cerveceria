@@ -22,8 +22,11 @@ import Cerveceria.Taberna.dto.LoginRequest;
 import Cerveceria.Taberna.dto.RegistroRequest;
 import Cerveceria.Taberna.model.Usuario;
 import Cerveceria.Taberna.repository.UsuarioRepository;
+import Cerveceria.Taberna.util.JwtUtil;
+import org.springframework.context.annotation.Import;
 
 @WebMvcTest(AuthController.class)
+@Import(JwtUtil.class) // Importa JwtUtil para que esté disponible en el contexto de prueba
 class AuthControllerTest {
 
     @Autowired

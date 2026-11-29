@@ -35,7 +35,7 @@ public class SaludController {
         EntityModel<Map<String, String>> model = EntityModel.of(body);
         model.add(WebMvcLinkBuilder.linkTo(WebMvcLinkBuilder.methodOn(SaludController.class).health()).withSelfRel());
         model.add(WebMvcLinkBuilder.linkTo(WebMvcLinkBuilder.methodOn(ProductoController.class).listarProductos(null, null)).withRel("productos"));
-        model.add(WebMvcLinkBuilder.linkTo(WebMvcLinkBuilder.methodOn(AuthController.class).esAdmin()).withRel("auth-status"));
+        model.add(WebMvcLinkBuilder.linkTo(WebMvcLinkBuilder.methodOn(AuthController.class).esAdmin(null)).withRel("auth-status"));
 
         return model;
     }
