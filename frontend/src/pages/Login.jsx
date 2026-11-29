@@ -9,6 +9,7 @@ import { iniciarSesion } from '../data/Products.js';
 import AuthService from '../services/AuthService.js';
 
 const PATRON_CORREO = /^[a-zA-Z0-9._%+-]+@(duoc\.cl|profesor\.duoc\.cl|gmail\.com)$/i;
+const PATRON_PASSWORD = /^(?=.*[A-Z])(?=.*[0-9\W_]).{6,100}$/;
 
 export function Login() {
   const navigate = useNavigate();
@@ -126,9 +127,10 @@ export function Login() {
                     className={errors.password ? 'is-invalid' : ''}
                     {...register('password', {
                       required: 'La contraseña es obligatoria.',
-                      maxLength: {
-                        value: 100,
-                        message: 'La contraseña no puede exceder 100 caracteres.',
+                      pattern: {
+                        value: PATRON_PASSWORD,
+                        message:
+                          'Debe tener mínimo 6 caracteres, al menos 1 mayúscula y 1 número o símbolo.',
                       },
                     })}
                   />
@@ -139,15 +141,7 @@ export function Login() {
                 </Button>
               </form>
 
-              <p className="small text-secondary text-center mt-3 mb-0">
-                Socios: <strong>cliente@duoc.cl</strong> / <strong>cliente123</strong>
-                <br />
-                Vendedor: <strong>vendedor@duoc.cl</strong> / <strong>admin123</strong>
-                <br />
-                Admin: <strong>admin@duoc.cl</strong> / <strong>admin123</strong>
-              </p>
-
-              <p className="small text-center text-secondary mt-2 mb-0">
+              <p className="small text-center text-secondary mt-3 mb-0">
                 ¿No tienes cuenta? <Link to="/registro">Regístrate aquí</Link>
               </p>
             </Card.Body>
