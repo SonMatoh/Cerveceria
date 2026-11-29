@@ -10,6 +10,7 @@ import {
   guardarProductos,
   obtenerSesion,
   agregarAlCarrito,
+  cantidadEnCarrito,
   esElegido,
   precioSocio,
   formatoClp,
@@ -21,10 +22,12 @@ export function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [productos, setProductos] = useState(obtenerProductos());
+  const [enCarrito, setEnCarrito] = useState(() => cantidadEnCarrito(id));
   const producto = productos.find((p) => Number(p.id) === Number(id));
   const sesion = obtenerSesion();
 
   useEffect(() => {
+    setEnCarrito(cantidadEnCarrito(id));
     ProductoService.getAllProductos()
       .then((lista) => {
         if (Array.isArray(lista) && lista.length > 0) {
@@ -35,7 +38,7 @@ export function ProductDetail() {
       .catch((error) => {
         console.log('Error al obtener productos del backend:', error);
       });
-  }, []);
+  }, [id]);
 
   if (!producto) {
     return (
@@ -52,8 +55,14 @@ export function ProductDetail() {
   const socioElegido = esElegido(sesion, producto.id);
   const final = precioSocio(precioFinal(producto), sesion, producto.id);
 
+  const stock = producto.stock !== undefined && producto.stock !== null ? Number(producto.stock) : 0;
+  const agotado = stock <= 0;
+  const sinMasStock = !agotado && enCarrito >= stock;
+
   const agregar = () => {
+    if (agotado || sinMasStock) return;
     agregarAlCarrito(producto, 1);
+    setEnCarrito(cantidadEnCarrito(producto.id));
     if (window.actualizarNavbar) {
       window.actualizarNavbar();
     }
@@ -119,13 +128,41 @@ export function ProductDetail() {
                 </span>
               </Text>
 
+              <div className="mb-3">
+                {agotado ? (
+                  <span className="badge text-bg-danger">Agotado</span>
+                ) : stock <= 5 ? (
+                  <span className="badge text-bg-warning">
+                    ¡Últimas {stock} unidades disponibles!
+                  </span>
+                ) : (
+                  <span className="badge text-bg-light border text-dark">
+                    Stock disponible: {stock} un.
+                  </span>
+                )}
+                {enCarrito > 0 && !agotado && (
+                  <span className="small text-secondary ms-2">
+                    (En tu carrito: {enCarrito})
+                  </span>
+                )}
+              </div>
+
               <Text variant="p" className="small text-secondary mb-4">
                 Categoría: <strong>{producto.categoria}</strong>
               </Text>
 
               <div className="d-flex gap-2 flex-wrap">
-                <Button onClick={agregar} variant="primary" size="lg">
-                  Agregar al carrito 🛒
+                <Button
+                  onClick={agregar}
+                  variant={agotado ? 'secondary' : 'primary'}
+                  size="lg"
+                  disabled={agotado || sinMasStock}
+                >
+                  {agotado
+                    ? 'Agotado'
+                    : sinMasStock
+                    ? `Máximo en carrito (${stock})`
+                    : 'Agregar al carrito 🛒'}
                 </Button>
                 <Button as={Link} to="/carrito" variant="outline-primary" size="lg">
                   Ver carrito

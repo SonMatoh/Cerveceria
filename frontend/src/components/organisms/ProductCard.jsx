@@ -8,6 +8,7 @@ import Text from '../atoms/Text.jsx';
 import CardBody from '../molecules/CardBody.jsx';
 import {
   agregarAlCarrito,
+  cantidadEnCarrito,
   obtenerSesion,
   esElegido,
   precioSocio,
@@ -18,14 +19,21 @@ import {
 export function ProductCard({ producto, product }) {
   const item = producto || product;
   const [cantidad, setCantidad] = useState(1);
+  const [enCarrito, setEnCarrito] = useState(() => cantidadEnCarrito(item.id));
   const [mostrarDetalle, setMostrarDetalle] = useState(false);
   const navigate = useNavigate();
   const sesion = obtenerSesion();
 
   const nombre = item.nombre || item.name;
   const descripcion = item.descripcion || item.description;
-  const imagen = item.imagen || item.image;
+  const imagen = item.imagen || item.imagenUrl || item.image;
   const precioBase = item.precio ?? item.price ?? 0;
+
+  const tieneStock = item.stock !== undefined && item.stock !== null;
+  const stock = tieneStock ? Number(item.stock) : 10;
+  const disponibleParaAgregar = Math.max(0, stock - enCarrito);
+  const agotado = stock <= 0;
+  const sinMasStock = !agotado && disponibleParaAgregar <= 0;
 
   const enOferta = Number(item.descuento) > 0;
   const socioElegido = esElegido(sesion, item.id);
@@ -35,10 +43,12 @@ export function ProductCard({ producto, product }) {
     item.id
   );
 
-  const sumar = () => setCantidad((c) => c + 1);
+  const sumar = () =>
+    setCantidad((c) => (c < disponibleParaAgregar ? c + 1 : c));
   const restar = () => setCantidad((c) => (c > 1 ? c - 1 : 1));
 
   const agregar = () => {
+    if (agotado || sinMasStock) return;
     agregarAlCarrito(
       {
         id: item.id,
@@ -46,9 +56,11 @@ export function ProductCard({ producto, product }) {
         imagen: imagen,
         precio: precioBase,
         descuento: item.descuento || 0,
+        stock: stock,
       },
-      cantidad
+      Math.min(cantidad, disponibleParaAgregar)
     );
+    setEnCarrito(cantidadEnCarrito(item.id));
     setCantidad(1);
     setMostrarDetalle(false);
     if (window.actualizarNavbar) {
@@ -56,10 +68,27 @@ export function ProductCard({ producto, product }) {
     }
   };
 
+  const renderBadgeStock = () => {
+    if (agotado) {
+      return <span className="badge text-bg-danger">Agotado</span>;
+    }
+    if (stock <= 5) {
+      return (
+        <span className="badge text-bg-warning">
+          ¡Últimas {stock} un.!
+        </span>
+      );
+    }
+    return (
+      <span className="badge text-bg-light border text-dark">
+        Stock: {stock} un.
+      </span>
+    );
+  };
+
   return (
     <div className="col-12 col-md-6 col-xl-4 mb-4">
       <Card className="card-producto h-100 border-0 shadow-sm">
-        {/* Al presionar la imagen o el cuerpo de la tarjeta, el producto se agranda en un Modal */}
         <div
           className="img-wrap text-center position-relative"
           style={{ cursor: 'pointer' }}
@@ -91,6 +120,14 @@ export function ProductCard({ producto, product }) {
             oldPrice={enOferta || socioElegido ? formatoClp(precioBase) : null}
             price={formatoClp(final)}
           />
+          <div className="mt-2 d-flex align-items-center gap-2 flex-wrap">
+            {renderBadgeStock()}
+            {enCarrito > 0 && !agotado && (
+              <span className="small text-secondary">
+                ({enCarrito} en carrito)
+              </span>
+            )}
+          </div>
         </Card.Body>
 
         <Card.Footer className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -100,16 +137,18 @@ export function ProductCard({ producto, product }) {
               type="button"
               className="btn btn-outline-danger"
               onClick={restar}
+              disabled={agotado || sinMasStock || cantidad <= 1}
             >
               −
             </button>
             <span className="btn btn-light disabled fw-bold" aria-live="polite">
-              {cantidad}
+              {agotado || sinMasStock ? 0 : cantidad}
             </span>
             <button
               type="button"
               className="btn btn-outline-success"
               onClick={sumar}
+              disabled={agotado || sinMasStock || cantidad >= disponibleParaAgregar}
             >
               +
             </button>
@@ -129,14 +168,22 @@ export function ProductCard({ producto, product }) {
             >
               Ver detalles
             </Button>
-            <Button variant="primary" size="sm" onClick={agregar}>
-              Agregar 🛒
+            <Button
+              variant={agotado ? 'secondary' : 'primary'}
+              size="sm"
+              onClick={agregar}
+              disabled={agotado || sinMasStock}
+            >
+              {agotado
+                ? 'Agotado'
+                : sinMasStock
+                ? 'Máximo'
+                : 'Agregar 🛒'}
             </Button>
           </div>
         </Card.Footer>
       </Card>
 
-      {/* Ventana ampliada con todos los detalles del producto al presionarlo */}
       <Modal
         show={mostrarDetalle}
         onHide={() => setMostrarDetalle(false)}
@@ -189,20 +236,49 @@ export function ProductCard({ producto, product }) {
                 </span>
               </div>
 
+              <div className="mb-3 d-flex align-items-center gap-2">
+                {renderBadgeStock()}
+                {enCarrito > 0 && !agotado && (
+                  <span className="small text-secondary">
+                    (Ya tienes {enCarrito} en tu carrito)
+                  </span>
+                )}
+              </div>
+
               <div className="d-flex align-items-center gap-2 mb-3">
                 <span className="small text-secondary">Cantidad:</span>
-                <Button variant="outline-danger" size="sm" onClick={restar}>
+                <Button
+                  variant="outline-danger"
+                  size="sm"
+                  onClick={restar}
+                  disabled={agotado || sinMasStock || cantidad <= 1}
+                >
                   −
                 </Button>
-                <span className="fw-bold px-2">{cantidad}</span>
-                <Button variant="outline-success" size="sm" onClick={sumar}>
+                <span className="fw-bold px-2">
+                  {agotado || sinMasStock ? 0 : cantidad}
+                </span>
+                <Button
+                  variant="outline-success"
+                  size="sm"
+                  onClick={sumar}
+                  disabled={agotado || sinMasStock || cantidad >= disponibleParaAgregar}
+                >
                   +
                 </Button>
               </div>
 
               <div className="d-flex gap-2 flex-wrap">
-                <Button variant="primary" onClick={agregar}>
-                  Agregar {cantidad} al carrito 🛒
+                <Button
+                  variant={agotado ? 'secondary' : 'primary'}
+                  onClick={agregar}
+                  disabled={agotado || sinMasStock}
+                >
+                  {agotado
+                    ? 'Agotado'
+                    : sinMasStock
+                    ? `Máximo en carrito (${stock})`
+                    : `Agregar ${cantidad} al carrito 🛒`}
                 </Button>
                 <Button
                   variant="outline-secondary"

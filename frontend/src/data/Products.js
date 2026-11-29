@@ -208,15 +208,31 @@ export function guardarCarrito(carrito) {
   localStorage.setItem('carritoTaberna', JSON.stringify(carrito));
 }
 
+export function cantidadEnCarrito(id) {
+  const item = obtenerCarrito().find((it) => Number(it.id) === Number(id));
+  return item ? item.cantidad : 0;
+}
+
 export function agregarAlCarrito(producto, cantidad = 1) {
   const carrito = obtenerCarrito();
   const unitario = precioFinal(producto);
-  const existe = carrito.find((item) => item.id === producto.id);
+  const tieneStock = producto.stock !== undefined && producto.stock !== null;
+  const stockDisponible = tieneStock ? Number(producto.stock) : Infinity;
+
+  if (stockDisponible <= 0) {
+    return carrito;
+  }
+
+  const existe = carrito.find((item) => Number(item.id) === Number(producto.id));
+  const cantidadActual = existe ? existe.cantidad : 0;
+  const nuevaCantidad = Math.min(cantidadActual + cantidad, stockDisponible);
 
   let nuevoCarrito;
   if (existe) {
     nuevoCarrito = carrito.map((item) =>
-      item.id === producto.id ? { ...item, cantidad: item.cantidad + cantidad } : item
+      Number(item.id) === Number(producto.id)
+        ? { ...item, cantidad: nuevaCantidad, stock: stockDisponible }
+        : item
     );
   } else {
     nuevoCarrito = [
@@ -224,10 +240,11 @@ export function agregarAlCarrito(producto, cantidad = 1) {
       {
         id: producto.id,
         nombre: producto.nombre,
-        imagen: producto.imagen,
+        imagen: producto.imagen || producto.imagenUrl,
         precio: producto.precio,
         precioFinal: unitario,
-        cantidad: cantidad,
+        stock: stockDisponible,
+        cantidad: nuevaCantidad,
       },
     ];
   }
@@ -236,7 +253,7 @@ export function agregarAlCarrito(producto, cantidad = 1) {
 }
 
 export function eliminarDelCarrito(id) {
-  const carrito = obtenerCarrito().filter((item) => item.id !== id);
+  const carrito = obtenerCarrito().filter((item) => Number(item.id) !== Number(id));
   guardarCarrito(carrito);
   return carrito;
 }
@@ -281,6 +298,7 @@ export function obtenerSesion() {
 
 export function iniciarSesion(usuario) {
   const datos = {
+    id: usuario.id ?? null,
     nombre: String(usuario.nombre || '').trim(),
     email: String(usuario.email || '').trim().toLowerCase(),
     direccion: String(usuario.direccion || '').trim(),
@@ -380,11 +398,25 @@ export const blogsIniciales = [
 ];
 
 export function cambiarCantidadCarrito(id, delta) {
+  const productos = obtenerProductos();
+  const prod = productos.find((p) => Number(p.id) === Number(id));
+
   const carrito = obtenerCarrito()
-    .map((item) =>
-      item.id === id ? { ...item, cantidad: item.cantidad + delta } : item
-    )
+    .map((item) => {
+      if (Number(item.id) !== Number(id)) return item;
+      const stockReal =
+        prod?.stock !== undefined && prod?.stock !== null
+          ? Number(prod.stock)
+          : item.stock !== undefined && item.stock !== null
+          ? Number(item.stock)
+          : Infinity;
+
+      const siguiente = item.cantidad + delta;
+      const cantidadFinal = delta > 0 ? Math.min(siguiente, stockReal) : siguiente;
+      return { ...item, cantidad: cantidadFinal, stock: stockReal };
+    })
     .filter((item) => item.cantidad > 0);
+
   guardarCarrito(carrito);
   return carrito;
 }
