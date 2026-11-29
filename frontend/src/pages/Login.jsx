@@ -61,7 +61,12 @@ export function Login() {
       if (window.actualizarNavbar) {
         window.actualizarNavbar();
       }
-      navigate('/');
+
+      if (usuario.rol && usuario.rol.toLowerCase() === 'vendedor') {
+        navigate('/vendedor');
+      } else {
+        navigate('/');
+      }
     } catch (error) {
       const status = error.response?.status;
       if (status === 401 || status === 400) {
@@ -136,6 +141,8 @@ export function Login() {
 
               <p className="small text-secondary text-center mt-3 mb-0">
                 Socios: <strong>cliente@duoc.cl</strong> / <strong>cliente123</strong>
+                <br />
+                Vendedor: <strong>vendedor@duoc.cl</strong> / <strong>admin123</strong>
                 <br />
                 Admin: <strong>admin@duoc.cl</strong> / <strong>admin123</strong>
               </p>

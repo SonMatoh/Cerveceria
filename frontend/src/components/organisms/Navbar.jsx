@@ -28,6 +28,8 @@ export function Navbar() {
 
   const totalItems = contarItems();
   const sesion = obtenerSesion();
+  const esVendedor =
+    sesion && sesion.rol && sesion.rol.toLowerCase() === 'vendedor';
 
   const salir = () => {
     cerrarSesion();
@@ -42,22 +44,30 @@ export function Navbar() {
       className="navbar-taberna bg-body-tertiary"
     >
       <Container>
-        <BootstrapNavbar.Brand as={Link} to="/">
+        <BootstrapNavbar.Brand as={Link} to={esVendedor ? '/vendedor' : '/'}>
           🍺 La Taberna de Snorlax
         </BootstrapNavbar.Brand>
 
         <BootstrapNavbar.Toggle aria-controls="basic-navbar-nav" />
         <BootstrapNavbar.Collapse id="basic-navbar-nav">
           <Nav className="me-auto">
-            {links.map((link) => (
-              <Nav.Link key={link.ruta} as={Link} to={link.ruta}>
-                {link.texto}
+            {esVendedor ? (
+              <Nav.Link as={Link} to="/vendedor">
+                Panel Vendedor
               </Nav.Link>
-            ))}
-            {sesion && esAdmin(sesion.email) && (
-              <Nav.Link as={Link} to="/admin">
-                Administración
-              </Nav.Link>
+            ) : (
+              <>
+                {links.map((link) => (
+                  <Nav.Link key={link.ruta} as={Link} to={link.ruta}>
+                    {link.texto}
+                  </Nav.Link>
+                ))}
+                {sesion && esAdmin(sesion.email) && (
+                  <Nav.Link as={Link} to="/admin">
+                    Administración
+                  </Nav.Link>
+                )}
+              </>
             )}
           </Nav>
 
@@ -83,9 +93,11 @@ export function Navbar() {
               </>
             )}
 
-            <Button as={Link} to="/carrito" variant="primary" size="sm">
-              🛒 Cart ({totalItems})
-            </Button>
+            {!esVendedor && (
+              <Button as={Link} to="/carrito" variant="primary" size="sm">
+                🛒 Cart ({totalItems})
+              </Button>
+            )}
           </div>
         </BootstrapNavbar.Collapse>
       </Container>

@@ -21,6 +21,8 @@ import Admin from './pages/Admin.jsx';
 import Nosotros from './pages/Nosotros.jsx';
 import Blog from './pages/Blog.jsx';
 import BlogDetail from './pages/BlogDetail.jsx';
+import VendedorLock from './components/templates/VendedorLock.jsx';
+import Vendedor from './pages/Vendedor.jsx';
 
 function NoEncontrado() {
   return (
@@ -68,6 +70,14 @@ function App() {
             <AdminLock>
               <Vetados />
             </AdminLock>
+          }
+        />
+        <Route
+          path="/vendedor"
+          element={
+            <VendedorLock>
+              <Vendedor />
+            </VendedorLock>
           }
         />
         <Route path="*" element={<NoEncontrado />} />
