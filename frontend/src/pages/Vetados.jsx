@@ -141,12 +141,16 @@ export function Vetados() {
             </div>
 
             {fotoUrl && (
-              <div className="mb-3 text-center">
+              <div className="mb-3 bg-light border rounded p-2 d-flex align-items-center justify-content-center" style={{ height: '170px' }}>
                 <img
                   src={fotoUrl}
                   alt="Vista previa"
-                  className="img-fluid rounded border"
-                  style={{ maxHeight: '160px', objectFit: 'cover' }}
+                  style={{
+                    maxHeight: '100%',
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    borderRadius: '6px',
+                  }}
                 />
               </div>
             )}
@@ -186,12 +190,21 @@ export function Vetados() {
               {vetados.map((v) => (
                 <div key={v.id} className="col-md-6">
                   <div className="card h-100 border-0 shadow-sm">
-                    <img
-                      src={v.foto}
-                      alt={v.nombre}
-                      className="card-img-top"
-                      style={{ height: '200px', objectFit: 'cover' }}
-                    />
+                    <div
+                      className="bg-light d-flex align-items-center justify-content-center p-2 border-bottom"
+                      style={{ height: '280px' }}
+                    >
+                      <img
+                        src={v.foto}
+                        alt={v.nombre}
+                        style={{
+                          maxHeight: '100%',
+                          maxWidth: '100%',
+                          objectFit: 'contain',
+                          borderRadius: '6px',
+                        }}
+                      />
+                    </div>
                     <div className="card-body">
                       <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <h3 className="h6 fw-bold mb-0">{v.nombre}</h3>
